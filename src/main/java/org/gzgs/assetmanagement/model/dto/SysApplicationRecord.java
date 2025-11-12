@@ -1,31 +1,31 @@
 package org.gzgs.assetmanagement.model.dto;
 
-import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.Data;
+import java.math.BigDecimal;
 
 /**
- * 申请记录实体类
- * 对应数据库中的申请记录表
+ * 资产申请表
+ * 对应数据库中的sys_application_record表
  */
 @Data
 public class SysApplicationRecord {
+
     /**
-     * 主键
+     * 主键ID
      */
-    @TableId
-    private Integer id;
+    @TableId(type = IdType.AUTO)
+    private Long id;
 
     /**
      * 工单号
      */
-    @TableField("job_no")
     private String jobNo;
 
     /**
-     * 申请人ID
+     * 申请人id
      */
-    @TableField("user_id")
     private Integer userId;
 
     /**
@@ -34,21 +34,18 @@ public class SysApplicationRecord {
     private String username;
 
     /**
-     * 部门ID
+     * 申请部门/申请单位id
      */
-    @TableField("department_id")
     private Integer departmentId;
 
     /**
      * 资产名称
      */
-    @TableField("asset_name")
     private String assetName;
 
     /**
      * 资产类别
      */
-    @TableField("asset_type")
     private Integer assetType;
 
     /**
@@ -57,15 +54,14 @@ public class SysApplicationRecord {
     private Integer num;
 
     /**
-     * 单位 (例如：m, kg)
+     * 单位
      */
     private String units;
 
     /**
      * 预算单价
      */
-    @TableField("budget_price")
-    private Double budgetPrice;
+    private BigDecimal budgetPrice;
 
     /**
      * 具体描述
@@ -73,27 +69,24 @@ public class SysApplicationRecord {
     private String description;
 
     /**
-     * 审批流程
+     * 审批流程；-1：处理完毕，无需提交上级处理；正常情况为当前审批用户id
      */
-    @TableField("flow_path")
     private Integer flowPath;
 
     /**
-     * 状态
+     * 状态：0：待审批；1：通过；-1：驳回；2：主动撤销；-2：审批中
      */
-    private String status;
+    private Integer status;
 
     /**
      * 创建时间
      */
-    @TableField("create_time")
-    private String createTime;
+    private Long createTime;
 
     /**
      * 更新时间
      */
-    @TableField("update_time")
-    private String updateTime;
+    private Long updateTime;
 
     /**
      * 规格/型号
@@ -101,8 +94,7 @@ public class SysApplicationRecord {
     private String specification;
 
     /**
-     * 关联工单号
+     * 关联job_no，批量上传字段
      */
-    @TableField("relate_job_no")
     private String relateJobNo;
 }
