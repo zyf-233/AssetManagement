@@ -1,0 +1,25 @@
+server:
+  port: 3001
+spring:
+  application:
+    name: AssetManagement
+  datasource:
+    url: jdbc:mysql://localhost:3306/am?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root # 改为你自己的数据库账号名
+    password: 123456 # 改为你自己的数据库密码
+    driver-class-name: com.mysql.cj.jdbc.Driver
+mybatis-plus:
+  type-aliases-package: org.gzgs.assetmanagement.model
+  mapper-locations: classpath:org/gzgs/assetmanagement/repository/xml/*.xml # 指定 Mapper 的 xml 文件位置
+  configuration:
+    map-underscore-to-camel-case: true # 开启驼峰命名
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl # 打印 SQL 到控制台
+    # 枚举类型的映射方式
+    default-enum-type-handler: org.apache.ibatis.type.EnumOrdinalTypeHandler # mybatis-plus 默认使用 StringTypeHandler
+  global-config:
+    db-config:
+      id-type: auto
+
+jwt:
+  secret: AssetManagementSecretKey
+  expiration: 86400 # token 过期时间，单位秒，24小时
