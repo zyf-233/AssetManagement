@@ -1,9 +1,12 @@
 package org.gzgs.assetmanagement.controller;
 
-import org.gzgs.assetmanagement.model.entity.SysApplicationRecord;
 import org.gzgs.assetmanagement.model.requests.ApplicationRecordReq;
 import org.gzgs.assetmanagement.model.requests.ApplicationRecordListReq;
+import org.gzgs.assetmanagement.model.requests.AuditListReq;
+import org.gzgs.assetmanagement.model.requests.SysAuditLogReq;
+import org.gzgs.assetmanagement.model.requests.SysAuditLogBatchReq;
 import org.gzgs.assetmanagement.model.responses.ResponseRes;
+import org.gzgs.assetmanagement.model.responses.ApplicationRecordRes;
 import org.gzgs.assetmanagement.service.ApplicationRecordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -69,12 +72,12 @@ public class ApplicationRecordController {
         }
     }
 
-    @GetMapping("/detail/{id}")
+    @GetMapping("/{id}")
     @Operation(summary = "获取资产申请详情", description = "根据ID查询资产申请记录详情")
     public ResponseEntity<ResponseRes<Object>> getApplicationRecordDetail(
             @Parameter(description = "资产申请记录ID", required = true) @PathVariable String id) {
         try {
-            SysApplicationRecord record = applicationRecordService.getApplicationRecordById(id);
+            ApplicationRecordRes record = applicationRecordService.getApplicationRecordDetailWithLogs(id);
             if (record == null) {
                 return ResponseRes.error("未找到对应的资产申请记录");
             }
@@ -82,6 +85,87 @@ public class ApplicationRecordController {
         } catch (Exception e) {
             log.error("获取资产申请详情失败", e);
             return ResponseRes.error("获取资产申请详情失败: " + e.getMessage());
+        }
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "更新资产申请记录", description = "根据ID更新资产申请记录")
+    public ResponseEntity<ResponseRes<Object>> updateApplicationRecord(
+            @Parameter(description = "资产申请记录ID", required = true) @PathVariable String id,
+            @Parameter(description = "资产申请信息", required = true)
+            @RequestBody ApplicationRecordReq applicationRecordReq) {
+        try {
+            applicationRecordService.updateApplicationRecord(id, applicationRecordReq);
+            return ResponseRes.success("资产申请更新成功");
+        } catch (Exception e) {
+            log.error("更新资产申请失败", e);
+            return ResponseRes.error("更新资产申请失败: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/auditList")
+    @Operation(summary = "获取资产申请审核列表", description = "根据条件查询资产申请审核记录列表")
+    public ResponseEntity<ResponseRes<Object>> getAuditList(
+            @Parameter(description = "审核结果：1：通过；-1：驳回；0：查全部") @RequestParam(required = false) Integer auditResult,
+            @Parameter(description = "批量申请显示一条：1是") @RequestParam(required = false) Integer batchSingle,
+            @Parameter(description = "页") @RequestParam(required = false, defaultValue = "1") Integer current,
+            @Parameter(description = "每页显示行数") @RequestParam(required = false, defaultValue = "10") Integer limit,
+            @Parameter(description = "审批状态：0：待审批；1：已审批", required = true) @RequestParam Integer status,
+            @Parameter(description = "用户id", required = true) @RequestParam Integer userId) {
+        try {
+            AuditListReq req = new AuditListReq();
+            req.setAuditResult(auditResult);
+            req.setBatchSingle(batchSingle);
+            req.setCurrent(current);
+            req.setLimit(limit);
+            req.setStatus(status);
+            req.setUserId(userId);
+            
+            Map<String, Object> result = applicationRecordService.getAuditList(req);
+            return ResponseRes.success(result);
+        } catch (Exception e) {
+            log.error("获取资产申请审核列表失败", e);
+            return ResponseRes.error("获取资产申请审核列表失败: " + e.getMessage());
+        }
+    }
+    
+    @PutMapping("/undo/{id}")
+    @Operation(summary = "撤销资产申请", description = "主动撤销资产申请")
+    public ResponseEntity<ResponseRes<Object>> undoApplicationRecord(
+            @Parameter(description = "资产申请记录ID", required = true) @PathVariable String id) {
+        try {
+            applicationRecordService.undoApplicationRecord(id);
+            return ResponseRes.success("资产申请撤销成功");
+        } catch (Exception e) {
+            log.error("撤销资产申请失败", e);
+            return ResponseRes.error("撤销资产申请失败: " + e.getMessage());
+        }
+    }
+    
+    @PostMapping("/audit/{id}")
+    @Operation(summary = "审核资产申请", description = "审核资产申请记录")
+    public ResponseEntity<ResponseRes<Object>> auditApplicationRecord(
+            @Parameter(description = "资产申请记录ID", required = true) @PathVariable String id,
+            @Parameter(description = "审核信息", required = true) @RequestBody SysAuditLogReq auditReq) {
+        try {
+            applicationRecordService.auditApplicationRecord(id, auditReq);
+            return ResponseRes.success("资产申请审核成功");
+        } catch (Exception e) {
+            log.error("审核资产申请失败", e);
+            return ResponseRes.error("审核资产申请失败: " + e.getMessage());
+        }
+    }
+    
+    @PutMapping("/batchAudit")
+    @Operation(summary = "批量审核资产申请", description = "批量审核资产申请记录")
+    public ResponseEntity<ResponseRes<Object>> batchAuditApplicationRecord(
+            @Parameter(description = "批量审核信息", required = true) @RequestBody SysAuditLogBatchReq batchReq) {
+        try {
+            applicationRecordService.batchAuditApplicationRecord(batchReq);
+            return ResponseRes.success("资产申请批量审核成功");
+        } catch (Exception e) {
+            log.error("批量审核资产申请失败", e);
+            return ResponseRes.error("批量审核资产申请失败: " + e.getMessage());
         }
     }
 }

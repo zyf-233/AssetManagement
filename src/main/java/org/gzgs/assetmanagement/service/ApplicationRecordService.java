@@ -1,14 +1,9 @@
 package org.gzgs.assetmanagement.service;
 
-import org.gzgs.assetmanagement.model.dtos.AuditFlowDTO;
-import org.gzgs.assetmanagement.model.entity.SysApplicationRecord;
-import org.gzgs.assetmanagement.model.requests.ApplicationRecordReq;
-import org.gzgs.assetmanagement.model.requests.ApplicationRecordListReq;
-import org.gzgs.assetmanagement.model.requests.AuditDataReq;
-import org.gzgs.assetmanagement.model.requests.BatchAuditReq;
+import org.gzgs.assetmanagement.model.requests.*;
+import org.gzgs.assetmanagement.model.responses.ApplicationRecordRes;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.Map;
 
 @Service
@@ -30,46 +25,48 @@ public interface ApplicationRecordService {
     Map<String, Object> getApplicationRecordList(ApplicationRecordListReq req);
 
     /**
-     * 根据ID查询申请资产详情
+     * 根据ID查询申请资产完整详情（包含审批日志）
      *
      * @param id 资产申请记录ID
-     * @return 资产详情
+     * @return 资产完整详情
      */
-    SysApplicationRecord getApplicationRecordById(String id);
+    ApplicationRecordRes getApplicationRecordDetailWithLogs(String id);
 
     /**
-     * 审核资产申请
+     * 更新资产申请记录
      *
-     * @param id           资产申请记录ID
-     * @param auditDataReq 审核数据
+     * @param id 资产申请记录ID
+     * @param applicationRecordReq 更新的资产申请信息
      */
-    void auditApplicationRecord(String id, AuditDataReq auditDataReq);
+    void updateApplicationRecord(String id, ApplicationRecordReq applicationRecordReq);
 
     /**
      * 获取资产申请审核列表
      *
-     * @param type          审批类型：1：资产申请；3：资产领用；4：资产归还；5：资产核销
-     * @param departmentIds 部门[部门和登录用户id二选一传参:登录接口返回的departmentIds]
-     * @param userId        用户id[部门和登录用户id二选一传参:登录接口返回的id]
-     * @param assetName     资产名称
-     * @param jobNo         工单号
+     * @param req 查询条件
      * @return 资产申请审核列表和总数
      */
-    Map<String, Object> getAuditList(Integer type, String departmentIds, Integer userId,
-                                     String assetName, String jobNo);
-
+    Map<String, Object> getAuditList(AuditListReq req);
+    
     /**
-     * 查询资产申请审批流列表
-     *
+     * 撤销资产申请
+     * 
      * @param id 资产申请记录ID
-     * @return 审批流列表
      */
-    List<AuditFlowDTO> getAuditFlowList(String id);
-
+    void undoApplicationRecord(String id);
+    
+    /**
+     * 审核资产申请
+     * 
+     * @param id 资产申请记录ID
+     * @param auditReq 审核请求参数
+     */
+    void auditApplicationRecord(String id, SysAuditLogReq auditReq);
+    
     /**
      * 批量审核资产申请
      *
-     * @param batchAuditReq 批量审核数据
+     * @param batchReq 批量审核请求参数
      */
-    void batchAuditApplicationRecords(BatchAuditReq batchAuditReq);
+    void batchAuditApplicationRecord(SysAuditLogBatchReq batchReq);
 }
