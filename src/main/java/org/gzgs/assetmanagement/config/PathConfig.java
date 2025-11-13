@@ -13,18 +13,19 @@ public class PathConfig {
     public static final List<String> PUBLIC_PATHS = List.of(
         "/api/login",
         "/api/sysUser/create",
-        "/api/user/reset",
-        "/doc.html"
+        "/api/user/reset"
     );
     
     /**
      * Swagger相关路径前缀 - 这些路径也不需要JWT验证和角色检查
      */
     public static final List<String> SWAGGER_PATH_PREFIXES = List.of(
+        "/doc.html",
         "/swagger-ui/",
         "/webjars/",
         "/swagger-resources/",
-        "/v3/api-docs/"
+        "/v3/api-docs/",
+        "/v3/api-docs"  // 添加不带斜杠的版本
     );
     
     /**

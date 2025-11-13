@@ -15,7 +15,17 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(authz -> authz
-                        .anyRequest().permitAll()  // 允许所有请求通过，由JWT拦截器处理认证
+                        .requestMatchers(
+                                "/api/login",
+                                "/api/sysUser/create",
+                                "/api/user/reset",
+                                "/doc.html",
+                                "/swagger-ui/**",
+                                "/webjars/**",
+                                "/swagger-resources/**",
+                                "/v3/api-docs/**"
+                        ).permitAll()  // 允许所有请求通过，由JWT拦截器处理认证
+                        .anyRequest().authenticated()
                 )
                 .csrf(AbstractHttpConfigurer::disable);     // 禁用 CSRF 保护
 
