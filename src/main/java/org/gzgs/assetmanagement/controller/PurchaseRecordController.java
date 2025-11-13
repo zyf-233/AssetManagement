@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
+import org.gzgs.assetmanagement.config.RequireRole;
 import org.gzgs.assetmanagement.model.requests.PurchaseRecordListReq;
 import org.gzgs.assetmanagement.model.requests.SysPurchaseConfirmReq;
 import org.gzgs.assetmanagement.model.responses.ResponseRes;
@@ -17,6 +18,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/sysPurchaseRecord")
 @Tag(name = "采购记录管理模块", description = "处理采购记录相关的操作")
+@RequireRole({4, 10, 14, 15}) // 总经理、集团资产管理员、超级管理员、综合管理部资产管理员可以访问
 public class PurchaseRecordController {
 
     private final PurchaseRecordService purchaseRecordService;
@@ -27,6 +29,7 @@ public class PurchaseRecordController {
 
     @GetMapping("/list")
     @Operation(summary = "获取采购记录列表", description = "根据条件查询采购记录列表")
+    @RequireRole({4, 10, 12, 14, 15}) // 总经理、集团资产管理员、综合部门主管领导、超级管理员、综合管理部资产管理员可以查看列表
     public ResponseEntity<ResponseRes<Object>> getPurchaseRecordList(
             @Parameter(description = "资产名称") @RequestParam(required = false) String assetName,
             @Parameter(description = "页", example = "1") @RequestParam(defaultValue = "1") Integer current,
@@ -50,6 +53,7 @@ public class PurchaseRecordController {
 
     @PostMapping("/confirm/{id}")
     @Operation(summary = "确认采购", description = "确认采购并更新相关信息")
+    @RequireRole({4, 10, 14, 15}) // 总经理、集团资产管理员、超级管理员、综合管理部资产管理员可以确认采购
     public ResponseEntity<ResponseRes<Object>> confirmPurchase(
             @Parameter(description = "采购记录ID") @PathVariable Long id,
             @RequestBody SysPurchaseConfirmReq req) {

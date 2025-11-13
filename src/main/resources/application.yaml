@@ -28,8 +28,3 @@ mybatis-plus:
 jwt:
   secret: AssetManagementSecretKey
   expiration: 1209600 # token 过期时间，单位秒，2周
-
-logging:
-  level:
-    org.gzgs.assetmanagement.config.JwtInterceptor: INFO
-    org.springframework.web.servlet.DispatcherServlet: DEBUG

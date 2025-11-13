@@ -8,6 +8,8 @@ import org.gzgs.assetmanagement.util.JwtUtil;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import java.util.List;
+
 @Slf4j
 @Component
 public class JwtInterceptor implements HandlerInterceptor {
@@ -28,14 +30,7 @@ public class JwtInterceptor implements HandlerInterceptor {
         log.info("JWT拦截器处理请求: {} {} from {}", method, requestURI, clientIP);
 
         // 允许特定的公共接口不需要token验证
-        if (requestURI.equals("/api/login") ||
-                requestURI.equals("/api/sysUser/create") ||
-                requestURI.equals("/api/user/reset") ||
-                requestURI.equals("/doc.html") ||
-                requestURI.startsWith("/swagger-ui/") ||
-                requestURI.startsWith("/webjars/") ||
-                requestURI.startsWith("/swagger-resources/") ||
-                requestURI.startsWith("/v3/api-docs/")) {
+        if (PathConfig.isPublicPath(requestURI)) {
             log.info("公共接口，跳过JWT验证: {}", requestURI);
             return true;
         }
@@ -66,6 +61,14 @@ public class JwtInterceptor implements HandlerInterceptor {
                 response.getWriter().write("{\"code\":401,\"message\":\"访问令牌已过期\",\"data\":null}");
                 return false;
             }
+            
+            // 解析用户ID和角色信息并存储到请求属性中，供后续拦截器使用
+            Integer userId = jwtUtil.getUserIdFromToken(token);
+            List<Integer> roleIds = jwtUtil.getRoleIdsFromToken(token);
+            
+            request.setAttribute("userId", userId);
+            request.setAttribute("roleIds", roleIds);
+            
         } catch (ExpiredJwtException e) {
             log.warn("JWT验证失败 - 令牌已过期(异常): {} {} from {}, token: {}", method, requestURI, clientIP, token);
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

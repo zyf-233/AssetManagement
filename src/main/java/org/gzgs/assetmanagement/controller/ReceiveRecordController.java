@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
+import org.gzgs.assetmanagement.config.RequireRole;
 import org.gzgs.assetmanagement.model.requests.*;
 import org.gzgs.assetmanagement.model.responses.FlowPathRes;
 import org.gzgs.assetmanagement.model.responses.ResponseRes;
@@ -19,6 +20,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/sysReceiveRecord")
 @Tag(name = "资产领用管理模块", description = "处理资产领用相关的操作")
+@RequireRole({4, 10, 11, 12, 13, 14, 15}) // 默认需要任意角色访问
 public class ReceiveRecordController {
 
     private final ReceiveRecordService receiveRecordService;
@@ -29,6 +31,7 @@ public class ReceiveRecordController {
 
     @PostMapping("/create")
     @Operation(summary = "创建资产领用记录", description = "提交资产领用记录")
+    @RequireRole({4, 11, 14}) // 总经理、部门资产管理员、超级管理员可以创建
     public ResponseEntity<ResponseRes<Object>> createReceiveRecord(
             @Parameter(description = "资产领用信息", required = true)
             @RequestBody SysReceiveRecordReq receiveRecordReq) {
@@ -43,6 +46,7 @@ public class ReceiveRecordController {
 
     @GetMapping("/list")
     @Operation(summary = "获取资产领用记录列表", description = "根据条件查询资产领用记录列表")
+    @RequireRole({4, 10, 11, 12, 13, 14, 15}) // 所有角色都可以查看列表
     public ResponseEntity<ResponseRes<Object>> getReceiveRecordList(
             @Parameter(description = "资产编号") @RequestParam(required = false) String assetCode,
             @Parameter(description = "资产名称") @RequestParam(required = false) String assetName,
@@ -69,6 +73,7 @@ public class ReceiveRecordController {
 
     @GetMapping("/auditList")
     @Operation(summary = "获取资产领用审核列表", description = "根据条件查询资产领用审核列表")
+    @RequireRole({4, 12, 13, 14, 15}) // 总经理、综合部门主管领导、部门各级领导、超级管理员、综合管理部资产管理员可以查看审核列表
     public ResponseEntity<ResponseRes<Object>> getReceiveRecordAuditList(
             @Parameter(description = "审核结果：1：通过；-1：驳回；0：查全部") @RequestParam(required = false) Integer auditResult,
             @Parameter(description = "批量申请显示一条：1是") @RequestParam(required = false) Integer batchSingle,
@@ -96,6 +101,7 @@ public class ReceiveRecordController {
 
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取资产领用详情", description = "根据ID查询资产领用详情信息")
+    @RequireRole({4, 10, 11, 12, 13, 14, 15}) // 所有角色都可以查看详情
     public ResponseEntity<ResponseRes<SysReceiveRecordListResp>> getReceiveRecordDetailWithLogs(
             @Parameter(description = "资产领用记录ID", required = true) @PathVariable Long id) {
         try {
@@ -109,6 +115,7 @@ public class ReceiveRecordController {
 
     @GetMapping("/recall/{id}")
     @Operation(summary = "撤回资产申请", description = "撤回指定ID的资产申请")
+    @RequireRole({4, 11, 14}) // 总经理、部门资产管理员、超级管理员可以撤回
     public ResponseEntity<ResponseRes<Object>> recallReceiveRecord(
             @Parameter(description = "资产领用记录ID", required = true) @PathVariable Long id) {
         try {
@@ -122,6 +129,7 @@ public class ReceiveRecordController {
 
     @GetMapping("/confirmReceive/{id}")
     @Operation(summary = "确认领用", description = "确认指定ID的资产领用")
+    @RequireRole({4, 10, 14, 15}) // 总经理、集团资产管理员、超级管理员、综合管理部资产管理员可以确认领用
     public ResponseEntity<ResponseRes<Object>> confirmReceive(
             @Parameter(description = "资产领用记录ID", required = true) @PathVariable Long id) {
         try {
@@ -135,6 +143,7 @@ public class ReceiveRecordController {
 
     @PostMapping("/audit/{id}")
     @Operation(summary = "审核资产领用", description = "审核指定ID的资产领用申请")
+    @RequireRole({4, 12, 13, 14, 15}) // 总经理、综合部门主管领导、部门各级领导、超级管理员、综合管理部资产管理员可以审核
     public ResponseEntity<ResponseRes<Object>> auditReceiveRecord(
             @Parameter(description = "资产领用记录ID", required = true) @PathVariable Long id,
             @Parameter(description = "审核信息", required = true) @RequestBody SysAuditLogReq auditLogReq) {
@@ -149,6 +158,7 @@ public class ReceiveRecordController {
     
     @PostMapping("/batchAudit")
     @Operation(summary = "批量审核资产领用", description = "批量审核资产领用申请")
+    @RequireRole({4, 12, 13, 14, 15}) // 总经理、综合部门主管领导、部门各级领导、超级管理员、综合管理部资产管理员可以批量审核
     public ResponseEntity<ResponseRes<Object>> batchAuditReceiveRecords(
             @Parameter(description = "批量审核信息", required = true) @RequestBody SysAuditLogBatchReq batchAuditReq) {
         try {
@@ -162,6 +172,7 @@ public class ReceiveRecordController {
     
     @GetMapping("/audit/flow/{id}")
     @Operation(summary = "查询资产领用审批流列表", description = "查询指定资产领用记录的审批流程")
+    @RequireRole({4, 10, 11, 12, 13, 14, 15}) // 所有角色都可以查看审批流
     public ResponseEntity<ResponseRes<Object>> getReceiveRecordAuditFlow(
             @Parameter(description = "资产领用记录ID", required = true) @PathVariable Long id) {
         try {

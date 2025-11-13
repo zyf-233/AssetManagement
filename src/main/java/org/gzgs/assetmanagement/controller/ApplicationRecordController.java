@@ -1,5 +1,6 @@
 package org.gzgs.assetmanagement.controller;
 
+import org.gzgs.assetmanagement.config.RequireRole;
 import org.gzgs.assetmanagement.model.requests.ApplicationRecordReq;
 import org.gzgs.assetmanagement.model.requests.ApplicationRecordListReq;
 import org.gzgs.assetmanagement.model.requests.AuditListReq;
@@ -28,6 +29,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/sysApplicationRecord")
 @Tag(name = "资产申请管理模块", description = "处理资产申请相关的操作")
+@RequireRole({4, 10, 11, 12, 13, 14, 15}) // 默认需要任意角色访问
 public class ApplicationRecordController {
 
     private final ApplicationRecordService applicationRecordService;
@@ -38,6 +40,7 @@ public class ApplicationRecordController {
 
     @PostMapping("/create")
     @Operation(summary = "创建资产申请", description = "提交资产申请记录")
+    @RequireRole({4, 11, 14}) // 总经理、部门资产管理员、超级管理员可以创建
     public ResponseEntity<ResponseRes<Object>> createApplicationRecord(
             @Parameter(description = "资产申请信息", required = true)
             @RequestBody ApplicationRecordReq applicationRecordReq) {
@@ -52,6 +55,7 @@ public class ApplicationRecordController {
 
     @GetMapping("/list")
     @Operation(summary = "获取资产申请列表", description = "根据条件查询资产申请记录列表")
+    @RequireRole({4, 10, 11, 12, 13, 14, 15}) // 所有角色都可以查看列表
     public ResponseEntity<ResponseRes<Object>> getApplicationRecordList(
             @Parameter(description = "资产名称") @RequestParam(required = false) String assetName,
             @Parameter(description = "页码", example = "1") @RequestParam(defaultValue = "1") Integer current,
@@ -81,6 +85,7 @@ public class ApplicationRecordController {
 
     @GetMapping("/{id}")
     @Operation(summary = "获取资产申请详情", description = "根据ID查询资产申请记录详情")
+    @RequireRole({4, 10, 11, 12, 13, 14, 15}) // 所有角色都可以查看详情
     public ResponseEntity<ResponseRes<Object>> getApplicationRecordDetail(
             @Parameter(description = "资产申请记录ID", required = true) @PathVariable String id) {
         try {
@@ -97,6 +102,7 @@ public class ApplicationRecordController {
 
     @PutMapping("/{id}")
     @Operation(summary = "更新资产申请记录", description = "根据ID更新资产申请记录")
+    @RequireRole({4, 11, 14}) // 总经理、部门资产管理员、超级管理员可以更新
     public ResponseEntity<ResponseRes<Object>> updateApplicationRecord(
             @Parameter(description = "资产申请记录ID", required = true) @PathVariable String id,
             @Parameter(description = "资产申请信息", required = true)
@@ -112,6 +118,7 @@ public class ApplicationRecordController {
 
     @GetMapping("/auditList")
     @Operation(summary = "获取资产申请审核列表", description = "根据条件查询资产申请审核记录列表")
+    @RequireRole({4, 12, 13, 14, 15}) // 总经理、综合部门主管领导、部门各级领导、超级管理员、综合管理部资产管理员可以查看审核列表
     public ResponseEntity<ResponseRes<Object>> getAuditList(
             @Parameter(description = "审核结果：1：通过；-1：驳回；0：查全部") @RequestParam(required = false) Integer auditResult,
             @Parameter(description = "批量申请显示一条：1是") @RequestParam(required = false) Integer batchSingle,
@@ -138,6 +145,7 @@ public class ApplicationRecordController {
 
     @PutMapping("/undo/{id}")
     @Operation(summary = "撤销资产申请", description = "主动撤销资产申请")
+    @RequireRole({4, 11, 14}) // 总经理、部门资产管理员、超级管理员可以撤销
     public ResponseEntity<ResponseRes<Object>> undoApplicationRecord(
             @Parameter(description = "资产申请记录ID", required = true) @PathVariable String id) {
         try {
@@ -151,6 +159,7 @@ public class ApplicationRecordController {
 
     @PostMapping("/audit/{id}")
     @Operation(summary = "审核资产申请", description = "审核资产申请记录")
+    @RequireRole({4, 12, 13, 14, 15}) // 总经理、综合部门主管领导、部门各级领导、超级管理员、综合管理部资产管理员可以审核
     public ResponseEntity<ResponseRes<Object>> auditApplicationRecord(
             @Parameter(description = "资产申请记录ID", required = true) @PathVariable String id,
             @Parameter(description = "审核信息", required = true) @RequestBody SysAuditLogReq auditReq) {
@@ -165,6 +174,7 @@ public class ApplicationRecordController {
 
     @PutMapping("/batchAudit")
     @Operation(summary = "批量审核资产申请", description = "批量审核资产申请记录")
+    @RequireRole({4, 12, 13, 14, 15}) // 总经理、综合部门主管领导、部门各级领导、超级管理员、综合管理部资产管理员可以批量审核
     public ResponseEntity<ResponseRes<Object>> batchAuditApplicationRecord(
             @Parameter(description = "批量审核信息", required = true) @RequestBody SysAuditLogBatchReq batchReq) {
         try {
@@ -178,6 +188,7 @@ public class ApplicationRecordController {
 
     @GetMapping("/audit/flow/{id}")
     @Operation(summary = "查询资产申请审批流列表", description = "根据资产申请记录ID查询审批流列表")
+    @RequireRole({4, 10, 11, 12, 13, 14, 15}) // 所有角色都可以查看审批流
     public ResponseEntity<ResponseRes<List<FlowPathRes>>> getAuditFlowList(
             @Parameter(description = "资产申请记录ID", required = true) @PathVariable String id) {
         try {
@@ -204,6 +215,7 @@ public class ApplicationRecordController {
 
     @GetMapping("/downloadAddTemp")
     @Operation(summary = "下载资产申请模板", description = "下载添加资产申请的Excel模板文件")
+    @RequireRole({4, 11, 14}) // 总经理、部门资产管理员、超级管理员可以下载模板
     public ResponseEntity<?> downloadAddTemp() {
         try {
             InputStreamResource resource = applicationRecordService.generateApplicationTemplate();
@@ -227,6 +239,7 @@ public class ApplicationRecordController {
 
     @PostMapping("/uploadAddTemp")
     @Operation(summary = "上传资产申请模板", description = "上传并解析资产申请Excel模板文件")
+    @RequireRole({4, 11, 14}) // 总经理、部门资产管理员、超级管理员可以上传模板
     public ResponseEntity<ResponseRes<Object>> uploadAddTemp(
             @Parameter(description = "Excel文件", required = true)
             @RequestParam("file") MultipartFile file) {
@@ -252,6 +265,7 @@ public class ApplicationRecordController {
 
     @GetMapping("/getByRelateJobNo/{relateJobNo}")
     @Operation(summary = "根据关联工单号查询资产申请详情", description = "根据关联工单号查询资产申请详情列表")
+    @RequireRole({4, 10, 11, 12, 13, 14, 15}) // 所有角色都可以根据关联工单号查询
     public ResponseEntity<ResponseRes<List<ApplicationRecordRes>>> getApplicationRecordsByRelateJobNo(
             @Parameter(description = "关联工单号", required = true) @PathVariable String relateJobNo) {
         try {

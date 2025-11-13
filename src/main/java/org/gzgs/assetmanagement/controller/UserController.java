@@ -3,6 +3,7 @@ package org.gzgs.assetmanagement.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.gzgs.assetmanagement.config.RequireRole;
 import org.gzgs.assetmanagement.model.requests.RegisterUserReq;
 import org.gzgs.assetmanagement.model.responses.ResponseRes;
 import org.gzgs.assetmanagement.service.UserService;
@@ -29,6 +30,7 @@ public class UserController {
 
     @PostMapping("/sysUser/create")
     @Operation(summary = "添加用户", description = "添加新用户，即注册")
+    @RequireRole({4, 14}) // 只有总经理和超级管理员可以创建用户
     public ResponseEntity<ResponseRes<Object>> register(@Parameter(description = "添加用户信息", required = true) @RequestBody RegisterUserReq registerUserReq) {
         return userService.registerUser(registerUserReq);
     }
