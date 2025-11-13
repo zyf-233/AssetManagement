@@ -1,4 +1,4 @@
-package org.gzgs.assetmanagement.model.dto;
+package org.gzgs.assetmanagement.model.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;

@@ -1,4 +1,4 @@
-package org.gzgs.assetmanagement.model.vo;
+package org.gzgs.assetmanagement.model.responses;
 
 import lombok.Data;
 import org.springframework.http.ResponseEntity;
@@ -9,7 +9,7 @@ import org.springframework.http.ResponseEntity;
  * @param <T> 响应数据的类型
  */
 @Data
-public class ResponseVO<T> {
+public class ResponseRes<T> {
     /**
      * 响应状态码
      */
@@ -31,7 +31,7 @@ public class ResponseVO<T> {
      * @param message 响应消息
      * @param data 响应数据
      */
-    public ResponseVO(int code, String message, T data) {
+    public ResponseRes(int code, String message, T data) {
         this.code = code;
         this.message = message;
         this.data = data;
@@ -44,8 +44,8 @@ public class ResponseVO<T> {
      * @param data 错误数据
      * @return ResponseEntity包装的错误响应
      */
-    public static <T> ResponseEntity<ResponseVO<T>> error(int code, String message, T data) {
-        return ResponseEntity.ok(new ResponseVO<>(code, message, data));
+    public static <T> ResponseEntity<ResponseRes<T>> error(int code, String message, T data) {
+        return ResponseEntity.ok(new ResponseRes<>(code, message, data));
     }
     
     /**
@@ -54,8 +54,8 @@ public class ResponseVO<T> {
      * @param message 错误消息
      * @return ResponseEntity包装的错误响应
      */
-    public static <T> ResponseEntity<ResponseVO<T>> error(int code, String message) {
-        return ResponseEntity.ok(new ResponseVO<>(code, message, null));
+    public static <T> ResponseEntity<ResponseRes<T>> error(int code, String message) {
+        return ResponseEntity.ok(new ResponseRes<>(code, message, null));
     }
     
     /**
@@ -63,8 +63,8 @@ public class ResponseVO<T> {
      * @param data 错误数据
      * @return ResponseEntity包装的错误响应
      */
-    public static <T> ResponseEntity<ResponseVO<T>> error(T data) {
-        return ResponseEntity.ok(new ResponseVO<>(400, "操作失败", data));
+    public static <T> ResponseEntity<ResponseRes<T>> error(T data) {
+        return ResponseEntity.ok(new ResponseRes<>(400, "操作失败", data));
     }
 
     /**
@@ -74,8 +74,8 @@ public class ResponseVO<T> {
      * @param data 成功数据
      * @return ResponseEntity包装的成功响应
      */
-    public static <T> ResponseEntity<ResponseVO<T>> success(int code, String message, T data) {
-        return ResponseEntity.ok(new ResponseVO<>(code, message, data));
+    public static <T> ResponseEntity<ResponseRes<T>> success(int code, String message, T data) {
+        return ResponseEntity.ok(new ResponseRes<>(code, message, data));
     }
     
     /**
@@ -84,8 +84,8 @@ public class ResponseVO<T> {
      * @param message 成功消息
      * @return ResponseEntity包装的成功响应
      */
-    public static <T> ResponseEntity<ResponseVO<T>> success(int code, String message) {
-        return ResponseEntity.ok(new ResponseVO<>(code, message, null));
+    public static <T> ResponseEntity<ResponseRes<T>> success(int code, String message) {
+        return ResponseEntity.ok(new ResponseRes<>(code, message, null));
     }
     
     /**
@@ -93,7 +93,7 @@ public class ResponseVO<T> {
      * @param data 成功数据
      * @return ResponseEntity包装的成功响应
      */
-    public static <T> ResponseEntity<ResponseVO<T>> success(T data) {
-        return ResponseEntity.ok(new ResponseVO<>(200, "操作成功", data));
+    public static <T> ResponseEntity<ResponseRes<T>> success(T data) {
+        return ResponseEntity.ok(new ResponseRes<>(200, "操作成功", data));
     }
 }

@@ -1,9 +1,9 @@
 package org.gzgs.assetmanagement.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import org.gzgs.assetmanagement.model.dto.SysUser;
-import org.gzgs.assetmanagement.model.req.RegisterUserReq;
-import org.gzgs.assetmanagement.model.vo.ResponseVO;
+import org.gzgs.assetmanagement.model.entity.SysUser;
+import org.gzgs.assetmanagement.model.requests.RegisterUserReq;
+import org.gzgs.assetmanagement.model.responses.ResponseRes;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -15,8 +15,8 @@ public interface UserService extends IService<SysUser> {
     void resetAllUserPasswords();
 
     // 登录
-    ResponseEntity<ResponseVO<Object>> authenticateUser(Map<String, String> loginRequest);
+    ResponseEntity<ResponseRes<Object>> authenticateUser(Map<String, String> loginRequest);
 
     // 注册
-    ResponseEntity<ResponseVO<Object>> registerUser(RegisterUserReq registerUserReq);
+    ResponseEntity<ResponseRes<Object>> registerUser(RegisterUserReq registerUserReq);
 }

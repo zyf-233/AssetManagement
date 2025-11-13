@@ -1,4 +1,4 @@
-package org.gzgs.assetmanagement.model.req;
+package org.gzgs.assetmanagement.model.requests;
 
 import lombok.Data;
 

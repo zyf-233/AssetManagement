@@ -1,10 +1,8 @@
-package org.gzgs.assetmanagement.repository;
+package org.gzgs.assetmanagement.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import org.gzgs.assetmanagement.model.dto.SysPermission;
+import org.gzgs.assetmanagement.model.entity.SysPermission;
 import org.apache.ibatis.annotations.Mapper;
-
-import java.util.List;
 
 @Mapper
 public interface PermissionMapper extends BaseMapper<SysPermission> {

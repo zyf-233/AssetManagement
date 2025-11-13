@@ -1,33 +1,28 @@
-package org.gzgs.assetmanagement.model.dto;
+package org.gzgs.assetmanagement.model.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.Data;
 
 /**
- * 系统部门实体类
- * 对应数据库中的部门表
+ * 系统角色实体类
+ * 对应数据库中的角色表
  */
 @Data
-public class SysDepartment {
+public class SysRole {
     /**
-     * 部门ID
+     * 角色ID
      */
     @TableId(type = IdType.AUTO)
     private Long id;
     
     /**
-     * 父级部门ID
-     */
-    private Long pid;
-    
-    /**
-     * 部门名称
+     * 角色名称
      */
     private String name;
     
     /**
-     * 部门描述
+     * 角色描述
      */
     private String description;
     
@@ -39,7 +34,7 @@ public class SysDepartment {
     /**
      * 创建者
      */
-    private Long createBy;
+    private String createBy;
     
     /**
      * 更新时间
@@ -49,16 +44,11 @@ public class SysDepartment {
     /**
      * 更新者
      */
-    private Long updateBy;
+    private String updateBy;
     
     /**
      * 删除标识: 0 -> 正常, 1 -> 已删除
      */
     private Integer delFlag;
-    
-    /**
-     * 子部门IDs
-     */
-    private String subIds;
 
 }

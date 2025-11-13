@@ -1,6 +1,9 @@
-package org.gzgs.assetmanagement.model.dto;
+package org.gzgs.assetmanagement.model.responses;
 
 import lombok.Data;
+import org.gzgs.assetmanagement.model.dtos.PermissionDTO;
+import org.gzgs.assetmanagement.model.dtos.RoleDTO;
+
 import java.util.List;
 
 /**
@@ -8,7 +11,7 @@ import java.util.List;
  * 用于封装用户登录成功后的响应数据
  */
 @Data
-public class LoginResponseDataDTO {
+public class LoginRes {
     /**
      * 访问令牌
      */

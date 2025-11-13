@@ -1,19 +1,21 @@
 package org.gzgs.assetmanagement.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.extern.slf4j.Slf4j;
-import org.gzgs.assetmanagement.model.dto.AuditFlowDTO;
-import org.gzgs.assetmanagement.model.dto.SysApplicationRecord;
-import org.gzgs.assetmanagement.model.dto.SysAuditLog;
-import org.gzgs.assetmanagement.model.dto.SysUser;
-import org.gzgs.assetmanagement.model.req.ApplicationRecordReq;
-import org.gzgs.assetmanagement.model.req.AuditDataReq;
-import org.gzgs.assetmanagement.model.req.BatchAuditReq;
-import org.gzgs.assetmanagement.repository.ApplicationRecordMapper;
-import org.gzgs.assetmanagement.repository.AuditLogMapper;
-import org.gzgs.assetmanagement.repository.UserMapper;
+import org.gzgs.assetmanagement.model.dtos.AuditFlowDTO;
+import org.gzgs.assetmanagement.model.entity.SysApplicationRecord;
+import org.gzgs.assetmanagement.model.entity.SysAuditLog;
+import org.gzgs.assetmanagement.model.entity.SysUser;
+import org.gzgs.assetmanagement.model.requests.ApplicationRecordListReq;
+import org.gzgs.assetmanagement.model.requests.ApplicationRecordReq;
+import org.gzgs.assetmanagement.model.requests.AuditDataReq;
+import org.gzgs.assetmanagement.model.requests.BatchAuditReq;
+import org.gzgs.assetmanagement.mapper.ApplicationRecordMapper;
+import org.gzgs.assetmanagement.mapper.AuditLogMapper;
+import org.gzgs.assetmanagement.mapper.UserMapper;
 import org.gzgs.assetmanagement.service.ApplicationRecordService;
-import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -30,9 +32,9 @@ public class ApplicationRecordServiceImpl implements ApplicationRecordService {
     /**
      * 构造函数，注入依赖
      *
-     * @param userMapper 用户信息
+     * @param userMapper              用户信息
      * @param applicationRecordMapper 资产申请记录
-     * @param auditLogMapper 审核日志
+     * @param auditLogMapper          审核日志
      */
     private ApplicationRecordServiceImpl(UserMapper userMapper, ApplicationRecordMapper applicationRecordMapper, AuditLogMapper auditLogMapper) {
         this.userMapper = userMapper;
@@ -55,51 +57,41 @@ public class ApplicationRecordServiceImpl implements ApplicationRecordService {
     }
 
     @Override
-    public Map<String, Object> getApplicationRecordList(String jobNo, String username, String assetName,
-                                                        Integer assetType, String status, Integer departmentId,
-                                                        String departmentIds) {
+    public Map<String, Object> getApplicationRecordList(ApplicationRecordListReq req) {
         // 构建查询条件
         QueryWrapper<SysApplicationRecord> queryWrapper = new QueryWrapper<>();
 
         // 添加查询条件
-        if (StringUtils.hasText(jobNo)) {
-            queryWrapper.eq("job_no", jobNo);
+        if (StringUtils.hasText(req.getAssetName())) {
+            queryWrapper.like("asset_name", req.getAssetName());
         }
 
-        if (StringUtils.hasText(username)) {
-            queryWrapper.like("username", username);
+        if (req.getStatus() != null) {
+            queryWrapper.eq("status", req.getStatus());
         }
 
-        if (StringUtils.hasText(assetName)) {
-            queryWrapper.like("asset_name", assetName);
-        }
-
-        if (assetType != null) {
-            queryWrapper.eq("asset_type", assetType);
-        }
-
-        if (StringUtils.hasText(status)) {
-            queryWrapper.eq("status", status);
-        }
-
-        if (departmentId != null) {
-            queryWrapper.eq("department_id", departmentId);
+        if (StringUtils.hasText(req.getDepartmentId())) {
+            queryWrapper.eq("department_id", req.getDepartmentId());
         }
 
         // 处理部门ID列表
-        if (StringUtils.hasText(departmentIds)) {
-            List<String> deptIdList = Arrays.asList(departmentIds.split(","));
+        if (StringUtils.hasText(req.getDepartmentIds())) {
+            List<String> deptIdList = Arrays.asList(req.getDepartmentIds().split(","));
             queryWrapper.in("department_id", deptIdList);
         }
 
-        // 执行全量查询
-        List<SysApplicationRecord> records = applicationRecordMapper.selectList(queryWrapper);
-        int total = records.size();
+        // 处理分页
+        int current = req.getCurrent() != null ? req.getCurrent() : 1;
+        int size = req.getLimit() != null ? req.getLimit() : 10;
+
+        // 执行分页查询
+        IPage<SysApplicationRecord> page = new Page<>(current, size);
+        IPage<SysApplicationRecord> resultPage = applicationRecordMapper.selectPage(page, queryWrapper);
 
         // 构造返回结果
         Map<String, Object> resultMap = new HashMap<>();
-        resultMap.put("records", records);
-        resultMap.put("total", total);
+        resultMap.put("records", resultPage.getRecords());
+        resultMap.put("total", resultPage.getTotal());
 
         return resultMap;
     }
@@ -149,15 +141,15 @@ public class ApplicationRecordServiceImpl implements ApplicationRecordService {
 
         // 转换为AuditFlowDTO
         for (SysAuditLog auditLog : auditLogs) {
-            AuditFlowDTO auditFlowDTO = new AuditFlowDTO();
-            auditFlowDTO.setUserId(auditLog.getAuditBy());
-            auditFlowDTO.setUsername(auditLog.getAuditName());
+            AuditFlowDTO auditFlowRes = new AuditFlowDTO();
+            auditFlowRes.setUserId(auditLog.getAuditBy());
+            auditFlowRes.setUsername(auditLog.getAuditName());
             // 简化处理，实际项目中可能需要根据postId查询具体职位名称
-            auditFlowDTO.setPostName("审批人");
-            auditFlowDTO.setAuditStatus(auditLog.getAuditStatus());
-            auditFlowDTO.setReason(auditLog.getReason());
+            auditFlowRes.setPostName("审批人");
+            auditFlowRes.setAuditStatus(auditLog.getAuditStatus());
+            auditFlowRes.setReason(auditLog.getReason());
 
-            auditFlowList.add(auditFlowDTO);
+            auditFlowList.add(auditFlowRes);
         }
 
         return auditFlowList;
@@ -267,11 +259,6 @@ public class ApplicationRecordServiceImpl implements ApplicationRecordService {
             throw new IllegalArgumentException("指定的申请人不存在");
         }
 
-        // 验证申请人姓名
-        if (!StringUtils.hasText(applicationRecordReq.getUsername())) {
-            throw new IllegalArgumentException("申请人姓名不能为空");
-        }
-
         // 验证部门ID
         if (applicationRecordReq.getDepartmentId() == null) {
             throw new IllegalArgumentException("部门ID不能为空");
@@ -305,7 +292,26 @@ public class ApplicationRecordServiceImpl implements ApplicationRecordService {
      */
     private void saveApplicationRecord(ApplicationRecordReq applicationRecordReq) {
         SysApplicationRecord recordDTO = new SysApplicationRecord();
-        BeanUtils.copyProperties(applicationRecordReq, recordDTO);
+        // 手动映射字段，处理名称不一致的字段
+        recordDTO.setUserId(applicationRecordReq.getUserId());
+
+        // 根据userId获取用户信息并设置username
+        SysUser user = userMapper.selectById(applicationRecordReq.getUserId());
+        if (user != null) {
+            recordDTO.setUsername(user.getUsername());
+        }
+
+        recordDTO.setDepartmentId(applicationRecordReq.getDepartmentId());
+        recordDTO.setAssetName(applicationRecordReq.getAssetName());
+        recordDTO.setAssetType(applicationRecordReq.getAssetType());
+        recordDTO.setNum(applicationRecordReq.getNum());
+        recordDTO.setUnits(applicationRecordReq.getUnit()); // 处理 units <-> unit 字段映射
+        recordDTO.setBudgetPrice(applicationRecordReq.getBudgetPrice() != null ?
+                new java.math.BigDecimal(applicationRecordReq.getBudgetPrice()) : null);
+        recordDTO.setDescription(applicationRecordReq.getDescription());
+        recordDTO.setFlowPath(applicationRecordReq.getFlowPath());
+        recordDTO.setSpecification(applicationRecordReq.getSpecification());
+        recordDTO.setRelateJobNo(applicationRecordReq.getRelateJobNo());
 
         // 设置工单号
         recordDTO.setJobNo(generateJobNo());

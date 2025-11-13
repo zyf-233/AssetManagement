@@ -1,4 +1,4 @@
-package org.gzgs.assetmanagement.model.dto;
+package org.gzgs.assetmanagement.model.dtos;
 
 import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.Data;

@@ -1,9 +1,8 @@
-package org.gzgs.assetmanagement.repository;
+package org.gzgs.assetmanagement.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import org.gzgs.assetmanagement.model.dto.SysUserRole;
+import org.gzgs.assetmanagement.model.entity.SysUserRole;
 import org.apache.ibatis.annotations.Mapper;
-import java.util.List;
 
 /**
  * 用户角色关联Mapper接口

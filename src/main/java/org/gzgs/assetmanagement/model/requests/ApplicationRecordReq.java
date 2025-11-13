@@ -1,4 +1,4 @@
-package org.gzgs.assetmanagement.model.req;
+package org.gzgs.assetmanagement.model.requests;
 
 import lombok.Data;
 
@@ -12,11 +12,6 @@ public class ApplicationRecordReq {
      * 申请人ID
      */
     private Integer userId;
-
-    /**
-     * 申请人姓名
-     */
-    private String username;
 
     /**
      * 部门ID
@@ -41,7 +36,7 @@ public class ApplicationRecordReq {
     /**
      * 单位 (例如：m, kg)
      */
-    private String units;
+    private String unit;
 
     /**
      * 预算单价

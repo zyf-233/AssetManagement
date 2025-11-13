@@ -1,7 +1,7 @@
-package org.gzgs.assetmanagement.repository;
+package org.gzgs.assetmanagement.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import org.gzgs.assetmanagement.model.dto.SysUser;
+import org.gzgs.assetmanagement.model.entity.SysUser;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper

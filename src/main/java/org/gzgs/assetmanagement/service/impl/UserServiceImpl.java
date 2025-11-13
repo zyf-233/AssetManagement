@@ -3,10 +3,12 @@ package org.gzgs.assetmanagement.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
-import org.gzgs.assetmanagement.model.dto.*;
-import org.gzgs.assetmanagement.model.req.RegisterUserReq;
-import org.gzgs.assetmanagement.model.vo.ResponseVO;
-import org.gzgs.assetmanagement.repository.*;
+import org.gzgs.assetmanagement.model.dtos.*;
+import org.gzgs.assetmanagement.model.entity.*;
+import org.gzgs.assetmanagement.model.responses.LoginRes;
+import org.gzgs.assetmanagement.model.requests.RegisterUserReq;
+import org.gzgs.assetmanagement.model.responses.ResponseRes;
+import org.gzgs.assetmanagement.mapper.*;
 import org.gzgs.assetmanagement.service.UserService;
 import org.gzgs.assetmanagement.util.JwtUtil;
 import org.mindrot.jbcrypt.BCrypt;
@@ -75,9 +77,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
      * @param password 密码
      * @return 如果用户名或密码为空则返回错误响应，否则返回null
      */
-    private ResponseEntity<ResponseVO<Object>> validateUsernameAndPassword(String username, String password) {
+    private ResponseEntity<ResponseRes<Object>> validateUsernameAndPassword(String username, String password) {
         if (username == null || username.isEmpty() || password == null || password.isEmpty()) {
-            return ResponseVO.error(HttpStatus.BAD_REQUEST.value(), "用户名或密码不能为空。");
+            return ResponseRes.error(HttpStatus.BAD_REQUEST.value(), "用户名或密码不能为空。");
         }
         return null;
     }
@@ -88,12 +90,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
      * @param username 用户名
      * @return 如果用户名已存在则返回错误响应，否则返回null
      */
-    private ResponseEntity<ResponseVO<Object>> checkIfUserExists(String username) {
+    private ResponseEntity<ResponseRes<Object>> checkIfUserExists(String username) {
         QueryWrapper<SysUser> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("username", username); // WHERE username = ?
         SysUser existingUser = this.getOne(queryWrapper);
         if (existingUser != null) {
-            return ResponseVO.error(HttpStatus.BAD_REQUEST.value(), "用户名已存在。");
+            return ResponseRes.error(HttpStatus.BAD_REQUEST.value(), "用户名已存在。");
         }
         return null;
     }
@@ -105,12 +107,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
      * @return 包含登录结果或错误信息的 ResponseEntity。
      */
     @Override
-    public ResponseEntity<ResponseVO<Object>> authenticateUser(Map<String, String> loginRequest) {
-        String username = loginRequest.get("username");
+    public ResponseEntity<ResponseRes<Object>> authenticateUser(Map<String, String> loginRequest) {
+        String username = loginRequest.get("certificate");
         String password = loginRequest.get("password");
 
         // 检查用户名和密码是否为空
-        ResponseEntity<ResponseVO<Object>> validationResponse = validateUsernameAndPassword(username, password);
+        ResponseEntity<ResponseRes<Object>> validationResponse = validateUsernameAndPassword(username, password);
         if (validationResponse != null) {
             return validationResponse;
         }
@@ -124,13 +126,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
         if (user == null) {
             // 使用 HttpStatus.UNAUTHORIZED 表示 401 错误
             log.warn("登录尝试：用户不存在 - {}", username);
-            return ResponseVO.error(HttpStatus.UNAUTHORIZED.value(), "用户不存在。");
+            return ResponseRes.error(HttpStatus.UNAUTHORIZED.value(), "用户不存在。");
         }
 
         // 验证密码是否正确
         if (!BCrypt.checkpw(password, user.getPassword())) {
             log.warn("登录尝试：密码错误 - 用户: {}", username);
-            return ResponseVO.error(HttpStatus.UNAUTHORIZED.value(), "密码错误。");
+            return ResponseRes.error(HttpStatus.UNAUTHORIZED.value(), "密码错误。");
         }
         log.info("用户 {} 登录成功。", username);
 
@@ -147,7 +149,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
         String token = jwtUtil.generateToken(user.getId(), roleIds);
 
         // 构建返回数据
-        LoginResponseDataDTO data = new LoginResponseDataDTO();
+        LoginRes data = new LoginRes();
         data.setId(user.getId());
         data.setNickname(user.getNickname());
         data.setUsername(user.getUsername());
@@ -197,7 +199,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
         data.setPermission(permissions);
 
         // 正确地返回 ResponseEntity<ResponseVO<Object>>
-        return ResponseVO.success(data);
+        return ResponseRes.success(data);
     }
 
     /**
@@ -207,28 +209,34 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
      * @return 包含注册结果或错误信息的 ResponseEntity。
      */
     @Override
-    public ResponseEntity<ResponseVO<Object>> registerUser(RegisterUserReq registerUserReq) {
+    public ResponseEntity<ResponseRes<Object>> registerUser(RegisterUserReq registerUserReq) {
         String username = registerUserReq.getUsername();
-        String password = registerUserReq.getPassword();
 
-        // 检查用户名和密码是否为空
-        ResponseEntity<ResponseVO<Object>> validationResponse = validateUsernameAndPassword(username, password);
-        if (validationResponse != null) {
-            return validationResponse;
+        // 检查用户名是否为空
+        if (username == null || username.isEmpty()) {
+            return ResponseRes.error(HttpStatus.BAD_REQUEST.value(), "用户名不能为空。");
         }
 
         // 检查用户名是否已存在
-        ResponseEntity<ResponseVO<Object>> userExistsResponse = checkIfUserExists(username);
+        ResponseEntity<ResponseRes<Object>> userExistsResponse = checkIfUserExists(username);
         if (userExistsResponse != null) {
             return userExistsResponse;
         }
 
         // 创建新用户
         SysUser sysUser = new SysUser();
-        sysUser.setUsername(username);
-        // 使用 BCrypt 对密码进行哈希
-        String hashedPassword = BCrypt.hashpw(password, BCrypt.gensalt());
+        sysUser.setUsername(registerUserReq.getUsername());
+        sysUser.setNickname(registerUserReq.getNickname());
+        sysUser.setDepartmentId(registerUserReq.getDepartmentId());
+        sysUser.setIcon(registerUserReq.getIcon());
+        sysUser.setTel(registerUserReq.getTel());
+        sysUser.setPostId(registerUserReq.getPostId());
+        
+        // 设置默认密码
+        String defaultPassword = "123456";
+        String hashedPassword = BCrypt.hashpw(defaultPassword, BCrypt.gensalt());
         sysUser.setPassword(hashedPassword);
+        
         // 考虑使用 java.time.LocalDateTime 来更好地处理日期时间
         sysUser.setCreateTime(System.currentTimeMillis());
         log.info("正在创建新用户: {}", sysUser.getUsername());
@@ -236,16 +244,25 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
         // 将用户信息保存到数据库
         this.save(sysUser);
 
-        // 为新用户分配默认角色 (角色 ID 为 1，表示普通用户)
-        SysUserRole userRole = new SysUserRole();
-        userRole.setUserId(sysUser.getId());
-        userRole.setRoleId(1); // 默认用户角色 ID
-        userRoleMapper.insert(userRole);
+        // 为新用户分配角色
+        if (registerUserReq.getRoleIds() != null && !registerUserReq.getRoleIds().isEmpty()) {
+            for (Integer roleId : registerUserReq.getRoleIds()) {
+                SysUserRole userRole = new SysUserRole();
+                userRole.setUserId(sysUser.getId());
+                userRole.setRoleId(roleId);
+                userRoleMapper.insert(userRole);
+            }
+        } else {
+            // 如果没有指定角色，则分配默认角色 (角色 ID 为 11，表示部门资产管理员)
+            SysUserRole userRole = new SysUserRole();
+            userRole.setUserId(sysUser.getId());
+            userRole.setRoleId(11); // 默认用户角色 ID
+            userRoleMapper.insert(userRole);
+        }
 
         // FIX: 如果需要，确保成功时的响应结构保持一致，但此处直接返回也是可以的。
         // 这是一个成功场景，返回 200 OK 和一个成功消息。
-        return ResponseVO.success("用户注册成功。");
-
+        return ResponseRes.success("用户添加成功。");
     }
 
     /**

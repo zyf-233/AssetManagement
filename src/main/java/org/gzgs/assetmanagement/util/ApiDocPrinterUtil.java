@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
-public class InstructionalPrintUtil {
+public class ApiDocPrinterUtil {
 
     @Value("${server.port}")
     private String serverPort;

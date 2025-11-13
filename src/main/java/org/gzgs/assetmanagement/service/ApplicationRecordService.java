@@ -1,10 +1,11 @@
 package org.gzgs.assetmanagement.service;
 
-import org.gzgs.assetmanagement.model.dto.AuditFlowDTO;
-import org.gzgs.assetmanagement.model.dto.SysApplicationRecord;
-import org.gzgs.assetmanagement.model.req.ApplicationRecordReq;
-import org.gzgs.assetmanagement.model.req.AuditDataReq;
-import org.gzgs.assetmanagement.model.req.BatchAuditReq;
+import org.gzgs.assetmanagement.model.dtos.AuditFlowDTO;
+import org.gzgs.assetmanagement.model.entity.SysApplicationRecord;
+import org.gzgs.assetmanagement.model.requests.ApplicationRecordReq;
+import org.gzgs.assetmanagement.model.requests.ApplicationRecordListReq;
+import org.gzgs.assetmanagement.model.requests.AuditDataReq;
+import org.gzgs.assetmanagement.model.requests.BatchAuditReq;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,18 +24,10 @@ public interface ApplicationRecordService {
     /**
      * 获取资产申请列表
      *
-     * @param jobNo         工单号
-     * @param username      申请人姓名
-     * @param assetName     资产名称
-     * @param assetType     资产类别
-     * @param status        状态
-     * @param departmentId  部门
-     * @param departmentIds 部门列表
+     * @param req 查询条件
      * @return 资产申请列表和总数
      */
-    Map<String, Object> getApplicationRecordList(String jobNo, String username, String assetName,
-                                                 Integer assetType, String status, Integer departmentId,
-                                                 String departmentIds);
+    Map<String, Object> getApplicationRecordList(ApplicationRecordListReq req);
 
     /**
      * 根据ID查询申请资产详情

@@ -1,4 +1,4 @@
-package org.gzgs.assetmanagement.model.dto;
+package org.gzgs.assetmanagement.model.entity;
 
 import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.Data;
@@ -10,19 +10,13 @@ import lombok.Data;
 @Data
 public class SysUserRole {
     /**
-     * 主键id
-     */
-    @TableId
-    private Integer id;
-    
-    /**
      * 用户id
      */
+    @TableId
     private Integer userId;
 
     /**
      * 角色id
      */
     private Integer roleId;
-
 }
