@@ -15,15 +15,9 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(authz -> authz
-                        .anyRequest().permitAll()  // 暂时允许所有请求通过
+                        .anyRequest().permitAll()  // 允许所有请求通过，由JWT拦截器处理认证
                 )
                 .csrf(AbstractHttpConfigurer::disable);     // 禁用 CSRF 保护
-        // 需要认证的方案
-//        http
-//                .authorizeHttpRequests(authz -> authz
-//                        .requestMatchers("/login").permitAll()  // 允许所有人访问登录页面
-//                        .anyRequest().authenticated()           // 其他所有请求都需要认认证
-//                .csrf(AbstractHttpConfigurer::disable);     // 禁用 CSRF 保护
 
         return http.build();
     }
