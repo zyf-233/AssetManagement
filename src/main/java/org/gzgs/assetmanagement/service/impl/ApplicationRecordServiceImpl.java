@@ -4,18 +4,27 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.output.ByteArrayOutputStream;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.gzgs.assetmanagement.model.entity.SysApplicationRecord;
 import org.gzgs.assetmanagement.model.entity.SysAuditLog;
 import org.gzgs.assetmanagement.model.entity.SysUser;
 import org.gzgs.assetmanagement.model.requests.*;
 import org.gzgs.assetmanagement.model.responses.ApplicationRecordRes;
+import org.gzgs.assetmanagement.model.responses.FlowPathRes;
 import org.gzgs.assetmanagement.mapper.ApplicationRecordMapper;
 import org.gzgs.assetmanagement.mapper.AuditLogMapper;
 import org.gzgs.assetmanagement.mapper.UserMapper;
 import org.gzgs.assetmanagement.service.ApplicationRecordService;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.*;
 
 @Slf4j
@@ -530,4 +539,307 @@ public class ApplicationRecordServiceImpl implements ApplicationRecordService {
         // 目前系统没有实现完整的审批流程配置，所以直接返回null表示审批结束
         return null;
     }
+    
+    @Override
+    public List<FlowPathRes> getAuditFlowList(String id) {
+        // 1. 查询资产申请记录
+        SysApplicationRecord record = applicationRecordMapper.selectById(id);
+        if (record == null) {
+            throw new RuntimeException("资产申请记录不存在");
+        }
+        
+        // 2. 查询该申请的所有审批日志，按时间升序排列
+        QueryWrapper<SysAuditLog> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("related_id", id);
+        queryWrapper.orderByAsc("audit_time");
+        List<SysAuditLog> auditLogs = auditLogMapper.selectList(queryWrapper);
+        
+        // 3. 构造返回结果
+        return getFlowPathResps(auditLogs);
+    }
+
+    /**
+     * 将审批日志转换为FlowPathRes对象
+     *
+     * @param auditLogs 审批日志列表
+     * @return FlowPathRes对象列表
+     */
+    private static List<FlowPathRes> getFlowPathResps(List<SysAuditLog> auditLogs) {
+        List<FlowPathRes> flowPathResList = new ArrayList<>();
+
+        // 4. 将审批日志转换为FlowPathRes对象
+        for (SysAuditLog auditLog : auditLogs) {
+            FlowPathRes flowPathRes = new FlowPathRes();
+            flowPathRes.setAuditStatus(auditLog.getAuditStatus());
+            flowPathRes.setReason(auditLog.getReason());
+            flowPathRes.setUserId(auditLog.getAuditBy());
+            flowPathRes.setUsername(auditLog.getAuditName());
+            // 注意：目前数据库中没有职位信息，所以postName设为空
+            flowPathRes.setPostName("");
+            flowPathResList.add(flowPathRes);
+        }
+        return flowPathResList;
+    }
+    
+    @Override
+    public List<ApplicationRecordRes> getApplicationRecordsByRelateJobNo(String relateJobNo) {
+        // 1. 根据relateJobNo查询资产申请记录列表
+        QueryWrapper<SysApplicationRecord> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("relate_job_no", relateJobNo);
+        List<SysApplicationRecord> records = applicationRecordMapper.selectList(queryWrapper);
+
+        // 2. 转换为ApplicationRecordRes列表
+        List<ApplicationRecordRes> result = new ArrayList<>();
+        for (SysApplicationRecord record : records) {
+            ApplicationRecordRes resp = new ApplicationRecordRes();
+            
+            // 复制基本属性
+            resp.setId(record.getId());
+            resp.setJobNo(record.getJobNo());
+            resp.setUserId(record.getUserId());
+            resp.setUsername(record.getUsername());
+            resp.setDepartmentId(record.getDepartmentId());
+            // TODO: 需要根据部门ID获取部门名称
+            resp.setDepartmentName("");
+            resp.setAssetName(record.getAssetName());
+            resp.setAssetType(record.getAssetType());
+            // TODO: 需要根据资产类别ID获取资产类别名称
+            resp.setAssetTypeName("");
+            resp.setNum(record.getNum());
+            resp.setUnits(record.getUnits());
+            resp.setBudgetPrice(record.getBudgetPrice());
+            resp.setDescription(record.getDescription());
+            resp.setFlowPath(record.getFlowPath());
+            resp.setStatus(record.getStatus());
+            // 设置状态文字
+            resp.setStatusText(getStatusText(record.getStatus()));
+            resp.setCreateTime(record.getCreateTime());
+            resp.setUpdateTime(record.getUpdateTime());
+            resp.setSpecification(record.getSpecification());
+            resp.setRelateJobNo(record.getRelateJobNo());
+            // 计算总价
+            if (record.getBudgetPrice() != null && record.getNum() != null) {
+                resp.setTotalPrice(record.getBudgetPrice().multiply(new java.math.BigDecimal(record.getNum())));
+            }
+
+            // 查询审批日志
+            QueryWrapper<SysAuditLog> auditLogQueryWrapper = new QueryWrapper<>();
+            auditLogQueryWrapper.eq("related_id", record.getId());
+            auditLogQueryWrapper.orderByAsc("audit_time");
+            List<SysAuditLog> auditLogs = auditLogMapper.selectList(auditLogQueryWrapper);
+            resp.setSysAuditLogs(auditLogs);
+
+            result.add(resp);
+        }
+
+        return result;
+    }
+
+    @Override
+    public InputStreamResource generateApplicationTemplate() throws IOException {
+        Workbook workbook = new XSSFWorkbook();
+        Sheet sheet = workbook.createSheet("资产申请模板");
+
+        // 创建标题行样式
+        CellStyle headerStyle = workbook.createCellStyle();
+        Font font = workbook.createFont();
+        font.setBold(true);
+        headerStyle.setFont(font);
+
+        // 创建标题行
+        Row headerRow = sheet.createRow(0);
+        String[] headers = {"申请人ID", "部门ID", "资产名称", "资产类别", "数量", "单位", "预算单价", "具体描述", "规格/型号"};
+
+        for (int i = 0; i < headers.length; i++) {
+            Cell cell = headerRow.createCell(i);
+            cell.setCellValue(headers[i]);
+            cell.setCellStyle(headerStyle);
+        }
+
+        // 设置列宽
+        for (int i = 0; i < headers.length; i++) {
+            sheet.setColumnWidth(i, 20 * 256);
+        }
+
+        // 添加示例行
+        Row exampleRow = sheet.createRow(1);
+        String[] examples = {"1001", "2001", "办公电脑", "1", "5", "台", "5000.00", "用于新员工办公", "联想ThinkPad E14"};
+
+        for (int i = 0; i < examples.length; i++) {
+            Cell cell = exampleRow.createCell(i);
+            cell.setCellValue(examples[i]);
+        }
+
+        // 冻结首行
+        sheet.createFreezePane(0, 1);
+
+        // 将工作簿写入字节数组输出流
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        workbook.write(outputStream);
+        workbook.close();
+
+        // 创建输入流资源
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(outputStream.toByteArray());
+        return new InputStreamResource(inputStream);
+    }
+
+    @Override
+    public int saveApplicationRecordsFromExcel(MultipartFile file) throws IOException {
+        Workbook workbook = new XSSFWorkbook(file.getInputStream());
+        Sheet sheet = workbook.getSheetAt(0);
+
+        int savedCount = 0;
+        // 从第二行开始读取数据（跳过标题行）
+        for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+            Row row = sheet.getRow(i);
+            if (row == null) {
+                continue;
+            }
+
+            // 解析行数据
+            SysApplicationRecord record = parseRowToApplicationRecord(row);
+            if (record != null) {
+                // 设置工单号
+                record.setJobNo(generateJobNo());
+                
+                // 设置状态为待审批(0)
+                record.setStatus(0);
+                
+                // 设置创建时间和更新时间
+                long currentTime = System.currentTimeMillis();
+                record.setCreateTime(currentTime);
+                record.setUpdateTime(currentTime);
+                
+                // 保存到数据库
+                applicationRecordMapper.insert(record);
+                savedCount++;
+            }
+        }
+
+        workbook.close();
+        return savedCount;
+    }
+
+    /**
+     * 将Excel行数据解析为资产申请记录对象
+     *
+     * @param row Excel行数据
+     * @return 资产申请记录对象，如果解析失败则返回null
+     */
+    private SysApplicationRecord parseRowToApplicationRecord(Row row) {
+        try {
+            SysApplicationRecord record = new SysApplicationRecord();
+
+            // 申请人ID (第0列)
+            Cell userIdCell = row.getCell(0);
+            if (userIdCell != null) {
+                userIdCell.setCellType(CellType.STRING);
+                String userIdStr = userIdCell.getStringCellValue();
+                if (StringUtils.hasText(userIdStr)) {
+                    Integer userId = Integer.valueOf(userIdStr);
+                    record.setUserId(userId);
+                    
+                    // 根据userId获取用户信息并设置username
+                    SysUser user = userMapper.selectById(userId);
+                    if (user != null) {
+                        record.setUsername(user.getUsername());
+                    }
+                }
+            }
+
+            // 部门ID (第1列)
+            Cell departmentIdCell = row.getCell(1);
+            if (departmentIdCell != null) {
+                departmentIdCell.setCellType(CellType.STRING);
+                String departmentIdStr = departmentIdCell.getStringCellValue();
+                if (StringUtils.hasText(departmentIdStr)) {
+                    record.setDepartmentId(Integer.valueOf(departmentIdStr));
+                }
+            }
+
+            // 资产名称 (第2列)
+            Cell assetNameCell = row.getCell(2);
+            if (assetNameCell != null) {
+                assetNameCell.setCellType(CellType.STRING);
+                String assetName = assetNameCell.getStringCellValue();
+                if (StringUtils.hasText(assetName)) {
+                    record.setAssetName(assetName);
+                }
+            }
+
+            // 资产类别 (第3列)
+            Cell assetTypeCell = row.getCell(3);
+            if (assetTypeCell != null) {
+                assetTypeCell.setCellType(CellType.STRING);
+                String assetTypeStr = assetTypeCell.getStringCellValue();
+                if (StringUtils.hasText(assetTypeStr)) {
+                    record.setAssetType(Integer.valueOf(assetTypeStr));
+                }
+            }
+
+            // 数量 (第4列)
+            Cell numCell = row.getCell(4);
+            if (numCell != null) {
+                if (numCell.getCellType() == CellType.NUMERIC) {
+                    record.setNum((int) numCell.getNumericCellValue());
+                } else {
+                    numCell.setCellType(CellType.STRING);
+                    String numStr = numCell.getStringCellValue();
+                    if (StringUtils.hasText(numStr)) {
+                        record.setNum(Integer.valueOf(numStr));
+                    }
+                }
+            }
+
+            // 单位 (第5列)
+            Cell unitCell = row.getCell(5);
+            if (unitCell != null) {
+                unitCell.setCellType(CellType.STRING);
+                String unit = unitCell.getStringCellValue();
+                if (StringUtils.hasText(unit)) {
+                    record.setUnits(unit);
+                }
+            }
+
+            // 预算单价 (第6列)
+            Cell budgetPriceCell = row.getCell(6);
+            if (budgetPriceCell != null) {
+                if (budgetPriceCell.getCellType() == CellType.NUMERIC) {
+                    record.setBudgetPrice(BigDecimal.valueOf(budgetPriceCell.getNumericCellValue()));
+                } else {
+                    budgetPriceCell.setCellType(CellType.STRING);
+                    String budgetPriceStr = budgetPriceCell.getStringCellValue();
+                    if (StringUtils.hasText(budgetPriceStr)) {
+                        record.setBudgetPrice(new BigDecimal(budgetPriceStr));
+                    }
+                }
+            }
+
+            // 具体描述 (第7列)
+            Cell descriptionCell = row.getCell(7);
+            if (descriptionCell != null) {
+                descriptionCell.setCellType(CellType.STRING);
+                String description = descriptionCell.getStringCellValue();
+                if (StringUtils.hasText(description)) {
+                    record.setDescription(description);
+                }
+            }
+
+            // 规格/型号 (第8列)
+            Cell specificationCell = row.getCell(8);
+            if (specificationCell != null) {
+                specificationCell.setCellType(CellType.STRING);
+                String specification = specificationCell.getStringCellValue();
+                if (StringUtils.hasText(specification)) {
+                    record.setSpecification(specification);
+                }
+            }
+
+            return record;
+        } catch (Exception e) {
+            log.error("解析Excel行数据失败: {}", e.getMessage());
+            return null;
+        }
+    }
 }
+

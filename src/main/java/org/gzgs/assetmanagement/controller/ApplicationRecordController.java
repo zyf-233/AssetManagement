@@ -7,14 +7,21 @@ import org.gzgs.assetmanagement.model.requests.SysAuditLogReq;
 import org.gzgs.assetmanagement.model.requests.SysAuditLogBatchReq;
 import org.gzgs.assetmanagement.model.responses.ResponseRes;
 import org.gzgs.assetmanagement.model.responses.ApplicationRecordRes;
+import org.gzgs.assetmanagement.model.responses.FlowPathRes;
 import org.gzgs.assetmanagement.service.ApplicationRecordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -61,7 +68,7 @@ public class ApplicationRecordController {
             req.setLimit(limit);
             req.setStatus(status);
             log.info("查询条件: {}", req);
-            
+
             // 这里应该从JWT中获取用户信息，包括部门信息
             // 为简化示例，这里传入null
             Map<String, Object> result = applicationRecordService.getApplicationRecordList(req);
@@ -120,7 +127,7 @@ public class ApplicationRecordController {
             req.setLimit(limit);
             req.setStatus(status);
             req.setUserId(userId);
-            
+
             Map<String, Object> result = applicationRecordService.getAuditList(req);
             return ResponseRes.success(result);
         } catch (Exception e) {
@@ -128,7 +135,7 @@ public class ApplicationRecordController {
             return ResponseRes.error("获取资产申请审核列表失败: " + e.getMessage());
         }
     }
-    
+
     @PutMapping("/undo/{id}")
     @Operation(summary = "撤销资产申请", description = "主动撤销资产申请")
     public ResponseEntity<ResponseRes<Object>> undoApplicationRecord(
@@ -141,7 +148,7 @@ public class ApplicationRecordController {
             return ResponseRes.error("撤销资产申请失败: " + e.getMessage());
         }
     }
-    
+
     @PostMapping("/audit/{id}")
     @Operation(summary = "审核资产申请", description = "审核资产申请记录")
     public ResponseEntity<ResponseRes<Object>> auditApplicationRecord(
@@ -155,7 +162,7 @@ public class ApplicationRecordController {
             return ResponseRes.error("审核资产申请失败: " + e.getMessage());
         }
     }
-    
+
     @PutMapping("/batchAudit")
     @Operation(summary = "批量审核资产申请", description = "批量审核资产申请记录")
     public ResponseEntity<ResponseRes<Object>> batchAuditApplicationRecord(
@@ -166,6 +173,93 @@ public class ApplicationRecordController {
         } catch (Exception e) {
             log.error("批量审核资产申请失败", e);
             return ResponseRes.error("批量审核资产申请失败: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/audit/flow/{id}")
+    @Operation(summary = "查询资产申请审批流列表", description = "根据资产申请记录ID查询审批流列表")
+    public ResponseEntity<ResponseRes<List<FlowPathRes>>> getAuditFlowList(
+            @Parameter(description = "资产申请记录ID", required = true) @PathVariable String id) {
+        try {
+            List<FlowPathRes> flowList = applicationRecordService.getAuditFlowList(id);
+            return ResponseRes.success(flowList);
+        } catch (Exception e) {
+            log.error("查询资产申请审批流列表失败", e);
+            return ResponseRes.error(400, "查询资产申请审批流列表失败: " + e.getMessage(), (List<FlowPathRes>) null);
+        }
+    }
+
+    /**
+     * 获取文件扩展名
+     *
+     * @param fileName 文件名
+     * @return 文件扩展名
+     */
+    private String getFileExtension(String fileName) {
+        if (fileName == null || fileName.lastIndexOf(".") == -1) {
+            return "";
+        }
+        return fileName.substring(fileName.lastIndexOf("."));
+    }
+
+    @GetMapping("/downloadAddTemp")
+    @Operation(summary = "下载资产申请模板", description = "下载添加资产申请的Excel模板文件")
+    public ResponseEntity<?> downloadAddTemp() {
+        try {
+            InputStreamResource resource = applicationRecordService.generateApplicationTemplate();
+
+            // 设置响应头
+            HttpHeaders headersObj = new HttpHeaders();
+            headersObj.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=asset_application_template.xlsx");
+            headersObj.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+
+            return ResponseEntity.ok()
+                    .headers(headersObj)
+                    .body(resource);
+        } catch (IOException e) {
+            log.error("生成资产申请模板失败", e);
+            return ResponseRes.error("生成资产申请模板失败: " + e.getMessage());
+        } catch (Exception e) {
+            log.error("下载资产申请模板失败", e);
+            return ResponseRes.error("下载资产申请模板失败: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/uploadAddTemp")
+    @Operation(summary = "上传资产申请模板", description = "上传并解析资产申请Excel模板文件")
+    public ResponseEntity<ResponseRes<Object>> uploadAddTemp(
+            @Parameter(description = "Excel文件", required = true)
+            @RequestParam("file") MultipartFile file) {
+        try {
+            if (file.isEmpty()) {
+                return ResponseRes.error("上传文件不能为空");
+            }
+
+            // 检查文件类型
+            String contentType = file.getContentType();
+            if (!"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".equals(contentType)
+                    && !".xlsx".equals(getFileExtension(file.getOriginalFilename()))) {
+                return ResponseRes.error("请上传正确的Excel文件(.xlsx)");
+            }
+
+            int savedCount = applicationRecordService.saveApplicationRecordsFromExcel(file);
+            return ResponseRes.success("成功上传并保存了 " + savedCount + " 条记录");
+        } catch (Exception e) {
+            log.error("上传资产申请模板失败", e);
+            return ResponseRes.error("上传资产申请模板失败: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/getByRelateJobNo/{relateJobNo}")
+    @Operation(summary = "根据关联工单号查询资产申请详情", description = "根据关联工单号查询资产申请详情列表")
+    public ResponseEntity<ResponseRes<List<ApplicationRecordRes>>> getApplicationRecordsByRelateJobNo(
+            @Parameter(description = "关联工单号", required = true) @PathVariable String relateJobNo) {
+        try {
+            List<ApplicationRecordRes> records = applicationRecordService.getApplicationRecordsByRelateJobNo(relateJobNo);
+            return ResponseRes.success(records);
+        } catch (Exception e) {
+            log.error("根据关联工单号查询资产申请详情失败", e);
+            return ResponseRes.error(400, "查询失败: " + e.getMessage(), null);
         }
     }
 }
