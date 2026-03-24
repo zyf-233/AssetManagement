@@ -28,6 +28,11 @@ public class JwtInterceptor implements HandlerInterceptor {
         String clientIP = getClientIP(request);
         
         log.info("JWT拦截器处理请求: {} {} from {}", method, requestURI, clientIP);
+        // 允许OPTIONS预检请求通过
+        if ("OPTIONS".equalsIgnoreCase(method)) {
+            log.info("OPTIONS预检请求，跳过JWT验证: {} {}", method, requestURI);
+            return true;
+        }
 
         // 允许特定的公共接口不需要token验证
         if (PathConfig.isPublicPath(requestURI)) {
@@ -68,6 +73,8 @@ public class JwtInterceptor implements HandlerInterceptor {
             
             request.setAttribute("userId", userId);
             request.setAttribute("roleIds", roleIds);
+            BaseContext.setCurrentRoleId(roleIds);
+            BaseContext.setCurrentId(userId);
             
         } catch (ExpiredJwtException e) {
             log.warn("JWT验证失败 - 令牌已过期(异常): {} {} from {}, token: {}", method, requestURI, clientIP, token);

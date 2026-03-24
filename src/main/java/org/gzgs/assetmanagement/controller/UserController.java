@@ -43,4 +43,32 @@ public class UserController {
 
         return ResponseRes.success("密码重置成功");
     }
+
+    @GetMapping("/users")
+    @Operation(summary = "获取用户列表", description = "分页获取用户列表信息")
+    @RequireRole({4, 14}) // 只有总经理和超级管理员可以查询用户列表
+    public ResponseEntity<ResponseRes<Object>> getUserList(
+            @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer page,
+            @Parameter(description = "每页大小") @RequestParam(defaultValue = "10") Integer size,
+            @Parameter(description = "用户名搜索关键字") @RequestParam(required = false) String keyword) {
+        return userService.getUserList(page, size, keyword);
+    }
+
+    @DeleteMapping("/sysUser/{id}")
+    @Operation(summary = "删除用户", description = "根据用户ID删除指定用户")
+    @RequireRole({4, 14}) // 只有总经理和超级管理员可以删除用户
+    public ResponseEntity<ResponseRes<Object>> deleteUser(
+            @Parameter(description = "用户ID", required = true) @PathVariable Integer id) {
+        return userService.deleteUser(id);
+    }
+
+    @GetMapping("/user/{id}/roles")
+    @Operation(summary = "获取用户权限名称", description = "根据用户ID获取该用户的所有角色权限名称")
+    @RequireRole({4, 14}) // 只有总经理和超级管理员可以查询用户权限
+    public ResponseEntity<ResponseRes<Object>> getUserRoles(
+            @Parameter(description = "用户ID", required = true) @PathVariable Integer id) {
+        return userService.getUserRoleNames(id);
+    }
+
+
 }

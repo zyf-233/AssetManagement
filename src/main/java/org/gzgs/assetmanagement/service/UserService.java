@@ -19,4 +19,10 @@ public interface UserService extends IService<SysUser> {
 
     // 注册
     ResponseEntity<ResponseRes<Object>> registerUser(RegisterUserReq registerUserReq);
+
+    ResponseEntity<ResponseRes<Object>> getUserList(Integer page, Integer size, String keyword);
+
+    ResponseEntity<ResponseRes<Object>> deleteUser(Integer id);
+
+    ResponseEntity<ResponseRes<Object>> getUserRoleNames(Integer id);
 }

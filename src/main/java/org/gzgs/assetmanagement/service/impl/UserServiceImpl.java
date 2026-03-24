@@ -1,8 +1,10 @@
 package org.gzgs.assetmanagement.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
+import org.gzgs.assetmanagement.config.BaseContext;
 import org.gzgs.assetmanagement.model.dtos.*;
 import org.gzgs.assetmanagement.model.entity.*;
 import org.gzgs.assetmanagement.model.responses.LoginRes;
@@ -15,11 +17,9 @@ import org.mindrot.jbcrypt.BCrypt;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j // 启用 SLF4j 日志
@@ -32,6 +32,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
     private final PermissionMapper permissionMapper; // 权限 Mapper
     private final RolePermissionMapper rolePermissionMapper; // 角色权限关联 Mapper
     private final DepartmentMapper departmentMapper; // 部门 Mapper
+    private final UserMapper sysUserMapper;
 
 
     /**
@@ -44,13 +45,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
      * @param rolePermissionMapper 角色权限关联 Mapper
      * @param departmentMapper     部门 Mapper
      */
-    public UserServiceImpl(UserRoleMapper userRoleMapper, JwtUtil jwtUtil, RoleMapper roleMapper, PermissionMapper permissionMapper, RolePermissionMapper rolePermissionMapper, DepartmentMapper departmentMapper) {
+    public UserServiceImpl(UserRoleMapper userRoleMapper, JwtUtil jwtUtil, RoleMapper roleMapper, PermissionMapper permissionMapper, RolePermissionMapper rolePermissionMapper, DepartmentMapper departmentMapper , UserMapper sysUserMapper) {
         this.userRoleMapper = userRoleMapper;
         this.jwtUtil = jwtUtil;
         this.roleMapper = roleMapper;
         this.permissionMapper = permissionMapper;
         this.rolePermissionMapper = rolePermissionMapper;
         this.departmentMapper = departmentMapper;
+        this.sysUserMapper = sysUserMapper;
     }
 
     /**
@@ -68,6 +70,40 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
             this.updateById(user);
         }
         log.info("所有用户的密码已重置为默认密码。");
+    }
+
+    @Override
+    public ResponseEntity<ResponseRes<Object>> getUserList(Integer page, Integer size, String keyword) {
+        Page<SysUser> pageInfo = new Page<>(page != null ? page : 1, size != null ? size : 10);
+        QueryWrapper<SysUser> queryWrapper = new QueryWrapper<>();
+
+        // 如果提供了搜索关键字，则按用户名或昵称搜索
+        if (StringUtils.hasText(keyword)) {
+            queryWrapper.and(wrapper -> wrapper
+                    .like("username", keyword)
+                    .or()
+                    .like("nickname", keyword));
+        }
+
+        // 排除已删除用户
+        queryWrapper.eq("del_flag", 0);
+        queryWrapper.orderByDesc("create_time");
+
+        sysUserMapper.selectPage(pageInfo, queryWrapper);
+
+        // 隐藏敏感信息
+        pageInfo.getRecords().forEach(user -> {
+            user.setPassword(null);
+            user.setSalt(null);
+        });
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("records", pageInfo.getRecords());
+        result.put("total", pageInfo.getTotal());
+        result.put("current", pageInfo.getCurrent());
+        result.put("pages", pageInfo.getPages());
+
+        return ResponseRes.success(result);
     }
 
     /**
@@ -147,6 +183,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
 
         // 生成 JWT Token
         String token = jwtUtil.generateToken(user.getId(), roleIds);
+        log.info("生成 JWT Token：{}", token);
 
         // 构建返回数据
         LoginRes data = new LoginRes();
@@ -336,4 +373,55 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, SysUser> implements
 
         return tree;
     }
+
+    public ResponseEntity<ResponseRes<Object>> deleteUser(Integer id) {
+        // 检查用户是否存在
+        SysUser user = sysUserMapper.selectById(id);
+        if (user == null) {
+            return ResponseRes.error("用户不存在");
+        }
+
+        // 执行删除操作（软删除）
+        user.setDelFlag(1);
+        user.setUpdateTime(System.currentTimeMillis());
+        user.setUpdateBy(BaseContext.getCurrentId().toString()); // 获取当前操作用户
+        sysUserMapper.updateById(user);
+
+        return ResponseRes.success("用户删除成功");
+    }
+
+    public ResponseEntity<ResponseRes<Object>> getUserRoleNames(Integer userId) {
+        // 检查用户是否存在
+        SysUser user = sysUserMapper.selectById(userId);
+        if (user == null || user.getDelFlag() == 1) {
+            return ResponseRes.error("用户不存在");
+        }
+
+        // 查询用户角色关联信息
+        List<SysUserRole> userRoles = userRoleMapper.selectList(
+                new QueryWrapper<SysUserRole>().eq("user_id", userId)
+        );
+
+        if (userRoles.isEmpty()) {
+            return ResponseRes.success(new ArrayList<>());
+        }
+
+        // 提取角色ID列表
+        List<Integer> roleIds = userRoles.stream()
+                .map(SysUserRole::getRoleId)
+                .collect(Collectors.toList());
+
+        // 查询角色详细信息
+        List<SysRole> roles = roleMapper.selectBatchIds(roleIds);
+
+        // 过滤已删除的角色并提取角色名称
+        List<String> roleNames = roles.stream()
+                .filter(role -> role.getDelFlag() == 0)
+                .map(SysRole::getName)
+                .collect(Collectors.toList());
+
+        return ResponseRes.success(roleNames);
+    }
+
+
 }

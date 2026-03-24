@@ -83,29 +83,6 @@ public interface ApplicationRecordService {
      * @return 审批流列表
      */
     List<FlowPathRes> getAuditFlowList(String id);
-    
-    /**
-     * 生成资产申请Excel模板
-     *
-     * @return 包含Excel模板的InputStreamResource
-     * @throws IOException IO异常
-     */
-    InputStreamResource generateApplicationTemplate() throws IOException;
-    
-    /**
-     * 解析并保存上传的资产申请Excel文件
-     *
-     * @param file 上传的Excel文件
-     * @return 保存的记录数
-     * @throws IOException IO异常
-     */
-    int saveApplicationRecordsFromExcel(MultipartFile file) throws IOException;
-    
-    /**
-     * 根据关联工单号查询资产申请记录列表
-     *
-     * @param relateJobNo 关联工单号
-     * @return 资产申请记录列表
-     */
+
     List<ApplicationRecordRes> getApplicationRecordsByRelateJobNo(String relateJobNo);
 }

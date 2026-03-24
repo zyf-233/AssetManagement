@@ -60,7 +60,7 @@ public class ApplicationRecordController {
             @Parameter(description = "资产名称") @RequestParam(required = false) String assetName,
             @Parameter(description = "页码", example = "1") @RequestParam(defaultValue = "1") Integer current,
             @Parameter(description = "部门ID") @RequestParam(required = false) String departmentId,
-            @Parameter(description = "部门[必传参:登录接口返回的departmentIds]", required = true) @RequestParam String departmentIds,
+            @Parameter(description = "部门[登录接口返回的departmentIds]") @RequestParam(required = false) String departmentIds,
             @Parameter(description = "每页显示行数", example = "10") @RequestParam(defaultValue = "10") Integer limit,
             @Parameter(description = "状态: 0-待审批; 1-通过; -1-驳回; 2-主动撤销; -2-审批中") @RequestParam(required = false) Integer status) {
         try {
@@ -200,80 +200,7 @@ public class ApplicationRecordController {
         }
     }
 
-    /**
-     * 获取文件扩展名
-     *
-     * @param fileName 文件名
-     * @return 文件扩展名
-     */
-    private String getFileExtension(String fileName) {
-        if (fileName == null || fileName.lastIndexOf(".") == -1) {
-            return "";
-        }
-        return fileName.substring(fileName.lastIndexOf("."));
-    }
 
-    @GetMapping("/downloadAddTemp")
-    @Operation(summary = "下载资产申请模板", description = "下载添加资产申请的Excel模板文件")
-    @RequireRole({4, 11, 14}) // 总经理、部门资产管理员、超级管理员可以下载模板
-    public ResponseEntity<?> downloadAddTemp() {
-        try {
-            InputStreamResource resource = applicationRecordService.generateApplicationTemplate();
 
-            // 设置响应头
-            HttpHeaders headersObj = new HttpHeaders();
-            headersObj.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=asset_application_template.xlsx");
-            headersObj.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
 
-            return ResponseEntity.ok()
-                    .headers(headersObj)
-                    .body(resource);
-        } catch (IOException e) {
-            log.error("生成资产申请模板失败", e);
-            return ResponseRes.error("生成资产申请模板失败: " + e.getMessage());
-        } catch (Exception e) {
-            log.error("下载资产申请模板失败", e);
-            return ResponseRes.error("下载资产申请模板失败: " + e.getMessage());
-        }
-    }
-
-    @PostMapping("/uploadAddTemp")
-    @Operation(summary = "上传资产申请模板", description = "上传并解析资产申请Excel模板文件")
-    @RequireRole({4, 11, 14}) // 总经理、部门资产管理员、超级管理员可以上传模板
-    public ResponseEntity<ResponseRes<Object>> uploadAddTemp(
-            @Parameter(description = "Excel文件", required = true)
-            @RequestParam("file") MultipartFile file) {
-        try {
-            if (file.isEmpty()) {
-                return ResponseRes.error("上传文件不能为空");
-            }
-
-            // 检查文件类型
-            String contentType = file.getContentType();
-            if (!"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".equals(contentType)
-                    && !".xlsx".equals(getFileExtension(file.getOriginalFilename()))) {
-                return ResponseRes.error("请上传正确的Excel文件(.xlsx)");
-            }
-
-            int savedCount = applicationRecordService.saveApplicationRecordsFromExcel(file);
-            return ResponseRes.success("成功上传并保存了 " + savedCount + " 条记录");
-        } catch (Exception e) {
-            log.error("上传资产申请模板失败", e);
-            return ResponseRes.error("上传资产申请模板失败: " + e.getMessage());
-        }
-    }
-
-    @GetMapping("/getByRelateJobNo/{relateJobNo}")
-    @Operation(summary = "根据关联工单号查询资产申请详情", description = "根据关联工单号查询资产申请详情列表")
-    @RequireRole({4, 10, 11, 12, 13, 14, 15}) // 所有角色都可以根据关联工单号查询
-    public ResponseEntity<ResponseRes<List<ApplicationRecordRes>>> getApplicationRecordsByRelateJobNo(
-            @Parameter(description = "关联工单号", required = true) @PathVariable String relateJobNo) {
-        try {
-            List<ApplicationRecordRes> records = applicationRecordService.getApplicationRecordsByRelateJobNo(relateJobNo);
-            return ResponseRes.success(records);
-        } catch (Exception e) {
-            log.error("根据关联工单号查询资产申请详情失败", e);
-            return ResponseRes.error(400, "查询失败: " + e.getMessage(), null);
-        }
-    }
 }
